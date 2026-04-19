@@ -1,0 +1,507 @@
+﻿<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AsistenciaQR — Sistema Escolar</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="frontend/asistencia3.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="https://unpkg.com/html5-qrcode" defer></script>
+
+</head>
+<body>
+
+<!-- â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• LOGIN â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• -->
+<div id="login-screen">
+  <div class="login-box">
+    <div class="login-logo">
+      <div class="login-logo-icon">
+        <svg viewBox="0 0 22 22" fill="none" stroke="white" stroke-width="1.6" stroke-linecap="round">
+          <rect x="1" y="1" width="7" height="7" rx="1.2"/>
+          <rect x="14" y="1" width="7" height="7" rx="1.2"/>
+          <rect x="1" y="14" width="7" height="7" rx="1.2"/>
+          <rect x="14" y="16" width="7" height="2" rx="0.5"/>
+          <rect x="14" y="14" width="2" height="2" rx="0.5"/>
+          <rect x="19" y="14" width="2" height="2" rx="0.5"/>
+        </svg>
+      </div>
+      <div>
+        <div class="login-title">AsistenciaQR</div>
+        <div class="login-sub">Sistema Escolar — Inicio de sesión</div>
+      </div>
+    </div>
+    <div class="login-field">
+      <label>Usuario</label>
+      <input type="text" id="login-user" placeholder="Ej: prof.garcia" autocomplete="username">
+    </div>
+    <div class="login-field">
+      <label>Contraseña</label>
+      <input type="password" id="login-pass" placeholder="••••••••" autocomplete="current-password" onkeydown="if(event.key==='Enter')doLogin()">
+    </div>
+    <button class="login-btn" onclick="doLogin()">Ingresar</button>
+    <div class="login-err" id="login-err">Usuario o contraseña incorrectos.</div>
+    <div class="login-accounts">
+      <div class="login-accounts-title">Acceso rápido (demo)</div>
+      <div id="quick-chips"></div>
+    </div>
+  </div>
+</div>
+
+<!-- â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• APP â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• -->
+<div id="app-screen">
+  <header class="header">
+    <div class="logo">
+      <div class="logo-icon">
+        <svg viewBox="0 0 18 18" fill="none" stroke="white" stroke-width="1.5" stroke-linecap="round">
+          <rect x="1" y="1" width="6" height="6" rx="1"/>
+          <rect x="11" y="1" width="6" height="6" rx="1"/>
+          <rect x="1" y="11" width="6" height="6" rx="1"/>
+          <rect x="11" y="13" width="6" height="2" rx="0.5"/>
+          <rect x="11" y="11" width="2" height="2" rx="0.5"/>
+          <rect x="15" y="11" width="2" height="2" rx="0.5"/>
+        </svg>
+      </div>
+      <div>
+        <div class="logo-text">AsistenciaQR</div>
+        <div class="logo-sub" id="header-asig-label">Sistema Escolar</div>
+      </div>
+    </div>
+    <div style="display:flex;gap:8px;align-items:center;">
+      <button class="btn btn-sm" onclick="exportCSV()">⬇ Exportar CSV</button>
+      <button class="btn btn-primary btn-sm" onclick="showPage('scanner')">Escanear QR</button>
+      <div class="user-chip" onclick="doLogout()">
+        <div class="user-av" id="header-av"></div>
+        <div>
+          <div class="user-name" id="header-name"></div>
+          <div class="user-role" id="header-role"></div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <div class="layout">
+    <nav class="sidebar">
+      <div class="nav-label">Principal</div>
+      <div class="nav-item active" onclick="showPage('dashboard')" id="nav-dashboard">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="1" y="1" width="6" height="6" rx="1"/><rect x="9" y="1" width="6" height="6" rx="1"/><rect x="1" y="9" width="6" height="6" rx="1"/><rect x="9" y="9" width="6" height="6" rx="1"/></svg>
+        Panel general
+      </div>
+      <div class="nav-item" onclick="showPage('scanner')" id="nav-scanner">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M1 5V2a1 1 0 011-1h3M15 5V2a1 1 0 00-1-1h-3M1 11v3a1 1 0 001 1h3M15 11v3a1 1 0 01-1 1h-3"/><line x1="1" y1="8" x2="15" y2="8"/></svg>
+        Escanear QR
+      </div>
+      <div class="nav-divider"></div>
+      <div class="nav-label">Asignatura activa</div>
+      <div id="sidebar-asigs"></div>
+      <div class="nav-divider"></div>
+      <div class="nav-label">Gestión</div>
+      <div class="nav-item" onclick="showPage('estudiantes')" id="nav-estudiantes">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="6" cy="5" r="3"/><path d="M1 14c0-3 2-5 5-5s5 2 5 5"/><path d="M11 7l2 2 3-3"/></svg>
+        Estudiantes
+      </div>
+      <div class="nav-item" onclick="showPage('qrs')" id="nav-qrs">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="1" y="1" width="5" height="5" rx="1"/><rect x="10" y="1" width="5" height="5" rx="1"/><rect x="1" y="10" width="5" height="5" rx="1"/><rect x="2.5" y="2.5" width="2" height="2" rx="0.3" fill="currentColor" stroke="none"/><rect x="11.5" y="2.5" width="2" height="2" rx="0.3" fill="currentColor" stroke="none"/><rect x="2.5" y="11.5" width="2" height="2" rx="0.3" fill="currentColor" stroke="none"/><path d="M10 10h2v2h-2zM12 12h3M12 10h3M10 12v3"/></svg>
+        Códigos QR
+      </div>
+      <div class="nav-divider" id="admin-divider" style="display:none;"></div>
+      <div class="nav-label" id="admin-label" style="display:none;">Administración</div>
+      <div class="nav-item" onclick="showPage('profesores')" id="nav-profesores" style="display:none;">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="8" cy="5" r="3"/><path d="M2 14c0-3 2.7-5 6-5s6 2 6 5"/></svg>
+        Profesores
+      </div>
+      <div class="nav-item" onclick="showPage('importacion')" id="nav-importacion" style="display:none;">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M8 1v8"/><path d="M5 6l3 3 3-3"/><path d="M2 13h12"/></svg>
+        Importación masiva
+      </div>
+      <div class="nav-divider"></div>
+      <div class="nav-label">Reportes</div>
+      <div class="nav-item" onclick="showPage('reporte')" id="nav-reporte">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="1" width="12" height="14" rx="1"/><line x1="5" y1="5" x2="11" y2="5"/><line x1="5" y1="8" x2="11" y2="8"/><line x1="5" y1="11" x2="8" y2="11"/></svg>
+        Reporte semanal
+      </div>
+      <div class="nav-item" onclick="showPage('alertas')" id="nav-alertas">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M8 1l1.5 4h4l-3.3 2.4 1.3 4L8 9 4.5 11.4l1.3-4L2.5 5h4z"/></svg>
+        Alertas
+      </div>
+    </nav>
+
+    <main class="main">
+
+      <!-- DASHBOARD -->
+      <div class="page active" id="page-dashboard">
+        <div class="page-header">
+          <div class="page-title">Panel general</div>
+          <div class="page-sub" id="dash-sub">Registro de asistencia</div>
+        </div>
+        <div style="display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap;margin-bottom:12px;">
+          <div class="field" style="min-width:260px;flex:1;max-width:420px;">
+            <label>Asignatura para registrar asistencia</label>
+            <select id="attendance-subject-select" onchange="setAttendanceSubject(this.value)"><option value="">Selecciona una asignatura...</option></select>
+          </div>
+        </div>
+        <div class="filter-bar">
+          <div class="field"><label>Fecha</label><input type="date" id="fecha-hoy" style="width:160px;" onchange="onDashboardFiltersChanged()"></div>
+          <div class="field"><label>Grado</label><select id="filtro-grado" style="width:130px;" onchange="onDashboardFiltersChanged()"><option value="">Todos</option></select></div>
+          <div class="field"><label>Curso</label><select id="filtro-curso" style="width:130px;" onchange="onDashboardFiltersChanged()"><option value="">Todos</option></select></div>
+        </div>
+        <div class="stat-grid">
+          <div class="stat"><div class="stat-label">Total</div><div class="stat-num" id="stat-total">0</div></div>
+          <div class="stat"><div class="stat-label">Presentes</div><div class="stat-num green" id="stat-presentes">0</div></div>
+          <div class="stat"><div class="stat-label">Ausentes</div><div class="stat-num red" id="stat-ausentes">0</div></div>
+          <div class="stat"><div class="stat-label">Tardanzas</div><div class="stat-num amber" id="stat-tardanzas">0</div></div>
+        </div>
+        <div class="card" id="attendance-register-card">
+          <div class="card-title" id="attendance-card-title">Registro del día</div>
+          <div style="font-size:12px;color:var(--muted);margin-bottom:10px;" id="attendance-card-subtitle">Asistencia separada por asignatura</div>
+          <table><thead><tr><th>Estudiante</th><th>ID</th><th>Grado</th><th>Curso</th><th>Hora</th><th>Estado</th><th>Acción</th></tr></thead>
+          <tbody id="tabla-registro"></tbody></table>
+          <div id="pagination-dashboard" style="margin-top:10px;"></div>
+        </div>
+      </div>
+
+      <!-- SCANNER -->
+      <div class="page" id="page-scanner">
+        <div class="page-header">
+          <div class="page-title">Escanear QR</div>
+          <div class="page-sub" id="scanner-sub">Registra la asistencia</div>
+        </div>
+        <div class="card" style="margin-bottom:12px;">
+          <div class="card-title" id="scanner-card-title">Selecciona la asignatura para escanear</div>
+          <div style="font-size:12px;color:var(--muted);margin-bottom:10px;" id="scanner-card-subtitle">El registro se hará solo para la materia elegida.</div>
+          <div class="field" style="min-width:260px;max-width:420px;">
+            <label>Asignatura activa</label>
+            <select id="scanner-subject-select" onchange="setAttendanceSubject(this.value)"><option value="">Selecciona una asignatura...</option></select>
+          </div>
+        </div>
+        <div class="card">
+          <div class="scanner-box" style="cursor:default;">
+            <div style="font-weight:600;font-size:15px;margin-bottom:8px;">Escáner con cámara</div>
+            <div style="font-size:12px;margin-bottom:10px;opacity:0.75;">Permite acceso a la cámara para leer el QR del estudiante y registrar asistencia automáticamente.</div>
+            <div class="field" style="min-width:240px;max-width:420px;margin:0 auto 10px auto;text-align:left;">
+              <label>Cámara</label>
+              <select id="scanner-camera-select" onchange="selectScannerCamera(this.value)">
+                <option value="">Automática (trasera recomendada)</option>
+              </select>
+            </div>
+            <div id="camera-scanner" style="width:100%;max-width:460px;margin:0 auto 12px auto;border-radius:10px;overflow:hidden;background:#fff;"></div>
+            <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;">
+              <button class="btn btn-primary" id="btn-start-camera" onclick="startCameraScanner()">Iniciar cámara</button>
+              <button class="btn" id="btn-stop-camera" onclick="stopCameraScanner()">Detener cámara</button>
+              <button class="btn btn-sm" onclick="simularEscaneo()">Simular escaneo</button>
+            </div>
+            <div id="scan-alert" class="scan-alert" style="display:none;"></div>
+            <div style="font-size:11px;color:var(--muted);margin-top:8px;">Si el navegador bloquea permisos, usa HTTPS o localhost y habilita cámara.</div>
+          </div>
+          <div id="scan-log" style="margin-top:1rem;"></div>
+        </div>
+        <div class="card">
+          <div class="card-title">Registro manual</div>
+          <div class="grid3" style="margin-bottom:10px;">
+            <div class="field"><label>ID del estudiante</label><input type="text" id="manual-id" placeholder="Ej: EST-001"></div>
+            <div class="field"><label>Estado</label><select id="manual-estado"><option value="Presente">Presente</option><option value="Tardanza">Tardanza</option><option value="Ausente">Ausente</option></select></div>
+            <div class="field" style="justify-content:flex-end;"><button class="btn btn-primary" onclick="registroManual()">Registrar</button></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ESTUDIANTES -->
+      <div class="page" id="page-estudiantes">
+        <div class="page-header"><div class="page-title">Estudiantes</div><div class="page-sub">Gestiona el listado del salón</div></div>
+        <div class="card card-accent-teal" id="teacher-grades-card" style="display:none;">
+          <div class="card-title">Grados asignados</div>
+          <div id="teacher-grades-list" style="display:flex;gap:6px;flex-wrap:wrap;"></div>
+          <div style="font-size:12px;color:var(--muted);margin-top:8px;">Solo puedes ver estudiantes de estos grados.</div>
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:12px;align-items:flex-start;">
+          <div class="card card-accent-blue" id="student-create-card" style="display:flex;flex-direction:column;">
+            <div class="card-title">Agregar estudiante</div>
+            <div class="grid3" style="margin-bottom:12px;">
+              <div class="field"><label>Nombre completo</label><input type="text" id="est-nombre" placeholder="Ej: Ana García"></div>
+              <div class="field"><label>Grado</label><select id="est-grado"><option value="">Seleccionar...</option><option>1°</option><option>2°</option><option>3°</option><option>4°</option><option>5°</option><option>6°</option><option>7°</option><option>8°</option><option>9°</option><option>10°</option><option>11°</option></select></div>
+              <div class="field"><label>Curso</label><select id="est-curso"><option value="">Seleccionar...</option><option>A</option><option>B</option><option>C</option><option>D</option><option>E</option></select></div>
+            </div>
+            <div class="grid2" style="margin-bottom:12px;">
+              <div class="field"><label>Email (opcional)</label><input type="text" id="est-email" placeholder="Ej: ana@colegio.edu"></div>
+              <div class="field" style="justify-content:flex-end;"><button class="btn btn-primary" onclick="agregarEstudiante()">+ Agregar estudiante</button></div>
+            </div>
+            <div id="student-created-qr" style="display:none;border:1px dashed var(--border-md);border-radius:10px;padding:10px;background:#f7f9fc;"></div>
+          </div>
+          <div class="card card-accent-green" style="display:flex;flex-direction:column;">
+            <div class="card-title">Lista de estudiantes</div>
+            <div style="display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap;">
+              <select id="filtro-est-grado" style="width:150px;" onchange="onStudentsFiltersChanged()"><option value="">Todos los grados</option></select>
+              <select id="filtro-est-curso" style="width:150px;" onchange="onStudentsFiltersChanged()"><option value="">Todos los cursos</option></select>
+            </div>
+            <div class="table-scroll table-scroll-students">
+              <table><thead><tr><th>Nombre</th><th>ID</th><th>Grado</th><th>Curso</th><th>Email</th><th>Asistencia</th><th></th></tr></thead>
+              <tbody id="tabla-estudiantes"></tbody></table>
+            </div>
+            <div id="pagination-estudiantes" style="margin-top:10px;"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- QR -->
+      <div class="page" id="page-qrs">
+        <div class="page-header"><div class="page-title">Códigos QR</div><div class="page-sub">Genera e imprime los QR</div></div>
+        <div class="card card-accent-teal">
+          <div class="card-title">Resumen rápido</div>
+          <div class="grid3" style="gap:12px;">
+            <div class="stat" style="background:#f7f9fc;border:1px solid rgba(0,0,0,0.05);">
+              <div class="stat-label">Estudiantes con QR</div><div class="stat-num teal" id="qr-stats-total">0</div>
+            </div>
+            <div class="stat" style="background:#f7f9fc;border:1px solid rgba(0,0,0,0.05);">
+              <div class="stat-label">Mostrados en pantalla</div><div class="stat-num blue" id="qr-stats-visible">0</div>
+            </div>
+            <div class="stat" style="background:#f7f9fc;border:1px solid rgba(0,0,0,0.05);">
+              <div class="stat-label">Cursos visibles</div><div class="stat-num amber" id="qr-stats-courses">0</div>
+            </div>
+          </div>
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:12px;align-items:stretch;">
+          <div class="card card-accent-blue" style="height:100%;display:flex;flex-direction:column;">
+            <div class="card-title">QR individual</div>
+            <div style="display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap;margin-bottom:12px;">
+              <div class="field" style="flex:1;min-width:200px;"><label>Seleccionar estudiante</label><select id="qr-select" onchange="generarQR()"></select></div>
+              <button class="btn btn-primary" onclick="printSingleQrCard()">🖨 Imprimir</button>
+            </div>
+            <div class="qr-center" id="qr-display"><div style="color:var(--muted);font-size:13px;">Selecciona un estudiante</div></div>
+          </div>
+          <div class="card card-accent-teal" style="height:100%;display:flex;flex-direction:column;">
+            <div class="card-title">Todos los QR</div>
+            <div style="display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap;">
+              <select id="filtro-qr-grado" style="width:150px;" onchange="onQrFiltersChanged()"><option value="">Todos los grados</option></select>
+              <select id="filtro-qr-curso" style="width:150px;" onchange="onQrFiltersChanged()"><option value="">Todos los cursos</option></select>
+              <button class="btn btn-sm btn-primary" onclick="downloadVisibleQrCards()">Descargar tarjetas</button>
+              <button class="btn btn-sm" onclick="printAllQrCards()">🖨 Imprimir todo</button>
+            </div>
+            <div class="qr-grid" id="todos-qrs"></div>
+            <div id="pagination-qrs" style="margin-top:10px;"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- PROFESORES (solo admin) -->
+      <div class="page" id="page-profesores">
+        <div class="page-header"><div class="page-title">Profesores</div><div class="page-sub">Cuentas, asignaturas y grados</div></div>
+        <div class="card">
+          <div class="card-title">Resumen rápido</div>
+          <div class="grid3" style="gap:12px;">
+            <div class="stat" style="background:#f7f9fc;border:1px solid rgba(0,0,0,0.05);">
+              <div class="stat-label">Profesores activos</div><div class="stat-num" id="prof-stats-total">0</div>
+            </div>
+            <div class="stat" style="background:#f7f9fc;border:1px solid rgba(0,0,0,0.05);">
+              <div class="stat-label">Con asignaturas</div><div class="stat-num green" id="prof-stats-subjects">0</div>
+            </div>
+            <div class="stat" style="background:#f7f9fc;border:1px solid rgba(0,0,0,0.05);">
+              <div class="stat-label">Con grados</div><div class="stat-num amber" id="prof-stats-grades">0</div>
+            </div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-title">Agregar profesor</div>
+          <div class="grid4" style="margin-bottom:12px;">
+            <div class="field"><label>Nombre completo</label><input type="text" id="prof-nombre" placeholder="Ej: María López"></div>
+            <div class="field"><label>Usuario</label><input type="text" id="prof-user" placeholder="Ej: prof.lopez"></div>
+            <div class="field"><label>Contraseña</label><input type="password" id="prof-pass" placeholder="••••••••"></div>
+            <div class="field"><label>Asignaturas registradas</label><select id="prof-asigs" multiple size="4"></select></div>
+          </div>
+          <div style="font-size:12px;color:var(--muted);margin-bottom:10px;">Primero registra las asignaturas y luego selecciónalas para el docente.</div>
+          <button class="btn btn-primary" onclick="agregarProfesor()">+ Agregar profesor</button>
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:12px;align-items:stretch;">
+          <div class="card card-accent-blue" style="height:100%;display:flex;flex-direction:column;">
+            <div class="card-title">Registro previo y asignación de asignaturas</div>
+            <div class="grid3" style="margin-bottom:12px;">
+              <div class="field"><label>Nueva asignatura</label><input type="text" id="asig-new-nombre" placeholder="Ej: Biología"></div>
+              <div class="field" style="justify-content:flex-end;"><button class="btn btn-primary" onclick="registrarAsignaturaCatalogo()">+ Registrar asignatura</button></div>
+              <div></div>
+            </div>
+            <div class="grid3" style="margin-bottom:12px;">
+              <div class="field"><label>Asignatura registrada</label><select id="asig-nombre"><option value="">Seleccionar asignatura...</option></select></div>
+              <div class="field"><label>Docente</label><select id="asig-profesor"><option value="">Seleccionar docente...</option></select></div>
+              <div class="field" style="justify-content:flex-end;"><button class="btn btn-primary" onclick="asignarAsignaturaDocente()">+ Asignar al docente</button></div>
+            </div>
+            <div style="font-size:12px;color:var(--muted);">Para evitar conflictos, solo se puede asignar una materia desde el catálogo registrado.</div>
+          </div>
+          <div class="card card-accent-green" style="height:100%;display:flex;flex-direction:column;">
+            <div class="card-title">Asignar grados a docente</div>
+            <div class="grid3" style="margin-bottom:12px;">
+              <div class="field"><label>Grado</label><select id="grade-nombre"><option value="">Seleccionar...</option><option>1°</option><option>2°</option><option>3°</option><option>4°</option><option>5°</option><option>6°</option><option>7°</option><option>8°</option><option>9°</option><option>10°</option><option>11°</option></select></div>
+              <div class="field"><label>Docente</label><select id="grade-profesor" onchange="refreshGradosDocenteSelect()"><option value="">Seleccionar docente...</option></select></div>
+              <div class="field" style="justify-content:flex-end;"><button class="btn btn-primary" onclick="asignarGradoDocente()">+ Asignar grado</button></div>
+            </div>
+            <div style="font-size:12px;color:var(--muted);">El profesor solo podrá ver los estudiantes de los grados que tenga asignados.</div>
+          </div>
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:12px;align-items:stretch;">
+          <div class="card card-accent-amber" style="height:100%;display:flex;flex-direction:column;">
+            <div class="card-title">Quitar grado de docente</div>
+            <div class="grid3" style="margin-bottom:12px;">
+              <div class="field"><label>Docente</label><select id="grade-remove-profesor" onchange="refreshGradosDocenteSelect()"><option value="">Seleccionar docente...</option></select></div>
+              <div class="field"><label>Grado asignado</label><select id="grade-remove-item"><option value="">Seleccionar grado...</option></select></div>
+              <div class="field" style="justify-content:flex-end;"><button class="btn btn-danger" onclick="quitarGradoDocente()">Quitar grado</button></div>
+            </div>
+            <div style="font-size:12px;color:var(--muted);">Quita el grado seleccionado sin eliminar el docente.</div>
+          </div>
+          <div class="card card-accent-red" style="height:100%;display:flex;flex-direction:column;">
+            <div class="card-title">Quitar asignatura de docente</div>
+            <div class="grid3" style="margin-bottom:12px;">
+              <div class="field"><label>Docente</label><select id="asig-remove-profesor" onchange="refreshAsignaturasDocenteSelect()"><option value="">Seleccionar docente...</option></select></div>
+              <div class="field"><label>Asignatura asignada</label><select id="asig-remove-materia"><option value="">Seleccionar asignatura...</option></select></div>
+              <div class="field" style="justify-content:flex-end;"><button class="btn btn-danger" onclick="quitarAsignaturaDocente()">Quitar asignatura</button></div>
+            </div>
+            <div style="font-size:12px;color:var(--muted);">Quita la asignatura seleccionada del docente sin eliminar su cuenta.</div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-title">Lista de profesores</div>
+          <div style="display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap;margin-bottom:12px;">
+            <div class="field" style="min-width:240px;flex:1;max-width:420px;">
+              <label>Buscar docente</label>
+              <input type="text" id="prof-search" placeholder="Escribe un nombre, usuario o asignatura" oninput="renderProfesores()">
+            </div>
+          </div>
+          <div id="lista-profesores"></div>
+        </div>
+      </div>
+
+      <!-- IMPORTACION MASIVA -->
+      <div class="page" id="page-importacion">
+        <div class="page-header"><div class="page-title">Importación masiva</div><div class="page-sub">Carga y exporta estudiantes y profesores por archivo</div></div>
+        <div class="card card-accent-teal">
+          <div class="card-title">Flujo de trabajo</div>
+          <div class="grid3" style="gap:12px;align-items:stretch;">
+            <div class="stat" style="background:#f7f9fc;border:1px solid rgba(0,0,0,0.05);">
+              <div class="stat-label">Paso 1</div><div class="stat-num blue" style="font-size:22px;">Plantilla</div>
+              <div style="font-size:12px;color:var(--muted);margin-top:4px;">Descarga un archivo base con la estructura correcta.</div>
+            </div>
+            <div class="stat" style="background:#f7f9fc;border:1px solid rgba(0,0,0,0.05);">
+              <div class="stat-label">Paso 2</div><div class="stat-num green" style="font-size:22px;">Carga</div>
+              <div style="font-size:12px;color:var(--muted);margin-top:4px;">Sube el CSV editado para validar y registrar cambios.</div>
+            </div>
+            <div class="stat" style="background:#f7f9fc;border:1px solid rgba(0,0,0,0.05);">
+              <div class="stat-label">Paso 3</div><div class="stat-num amber" style="font-size:22px;">Resultado</div>
+              <div style="font-size:12px;color:var(--muted);margin-top:4px;">Revisa lo creado, actualizado y los registros omitidos.</div>
+            </div>
+          </div>
+        </div>
+        <div class="card card-accent-blue" id="import-step-export">
+          <div class="card-title">Paso 1. Descargar plantillas o exportar datos actuales</div>
+          <div class="grid2" style="gap:12px;align-items:stretch;">
+            <div id="import-export-students" style="border:1px solid var(--border);border-radius:12px;padding:12px;background:#f7f9fc;display:flex;flex-direction:column;gap:10px;">
+              <div style="font-weight:600;color:var(--blue);">Estudiantes</div>
+              <div style="font-size:12px;color:var(--muted);">Exporta estudiantes con su estado real en base de datos (activos e inactivos) o descarga una plantilla CSV.</div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <button class="btn btn-sm btn-primary" onclick="exportStudentsCsvFile()">Exportar CSV</button>
+                <button class="btn btn-sm" onclick="downloadStudentsCsvTemplate()">Plantilla CSV</button>
+              </div>
+            </div>
+            <div id="import-export-teachers" style="border:1px solid var(--border);border-radius:12px;padding:12px;background:#f7f9fc;display:flex;flex-direction:column;gap:10px;">
+              <div style="font-weight:600;color:var(--green);">Profesores</div>
+              <div style="font-size:12px;color:var(--muted);">Exporta profesores con su estado real en base de datos (activos e inactivos) o descarga una plantilla CSV.</div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <button class="btn btn-sm btn-primary" onclick="exportTeachersCsvFile()">Exportar CSV</button>
+                <button class="btn btn-sm" onclick="downloadTeachersCsvTemplate()">Plantilla CSV</button>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="card card-accent-green" id="import-step-upload">
+          <div class="card-title">Paso 2. Cargar archivo para importación</div>
+          <div class="grid2" style="gap:12px;align-items:stretch;">
+            <div id="import-upload-students" style="border:1px solid var(--border);border-radius:12px;padding:12px;background:#f7f9fc;display:flex;flex-direction:column;gap:10px;">
+              <div style="font-weight:600;color:var(--blue);">Estudiantes</div>
+              <div style="font-size:12px;color:var(--muted);">Sube un CSV con columnas exactas: nombre, grado, curso, email. Se admiten caracteres especiales del español (á, é, í, ó, ú, ñ, ü).</div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <button class="btn btn-sm" onclick="document.getElementById('import-students-file').click()">Seleccionar archivo</button>
+                <button class="btn btn-sm btn-danger" onclick="importStudentsCsvFile()">Importar estudiantes</button>
+              </div>
+              <input type="file" id="import-students-file" accept=".csv,text/csv" style="display:none;" onchange="setBulkImportFile('students')">
+              <div style="font-size:12px;color:var(--muted);" id="import-students-selected-file">Ningún archivo seleccionado.</div>
+            </div>
+            <div id="import-upload-teachers" style="border:1px solid var(--border);border-radius:12px;padding:12px;background:#f7f9fc;display:flex;flex-direction:column;gap:10px;">
+              <div style="font-weight:600;color:var(--green);">Profesores</div>
+              <div style="font-size:12px;color:var(--muted);">Sube un CSV con columnas: nombre, usuario, contraseña, rol, asignaturas, grados, activo. El ID lo asigna el sistema.</div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <button class="btn btn-sm" onclick="document.getElementById('import-teachers-file').click()">Seleccionar archivo</button>
+                <button class="btn btn-sm btn-danger" onclick="importTeachersCsvFile()">Importar profesores</button>
+              </div>
+              <input type="file" id="import-teachers-file" accept=".csv,text/csv" style="display:none;" onchange="setBulkImportFile('teachers')">
+              <div style="font-size:12px;color:var(--muted);" id="import-teachers-selected-file">Ningún archivo seleccionado.</div>
+            </div>
+          </div>
+        </div>
+        <div class="card card-accent-amber" id="import-step-summary">
+          <div class="card-title">Paso 3. Resultado de la importación</div>
+          <div style="font-size:12px;color:var(--muted);margin-bottom:10px;">Después de importar verás un resumen con creados, actualizados y omitidos. Se validan columnas requeridas y se protege la integridad de administradores.</div>
+          <div class="grid2" style="gap:12px;align-items:stretch;">
+            <div id="import-summary-students" style="border:1px solid var(--border);border-radius:12px;padding:12px;background:#f7f9fc;display:flex;flex-direction:column;gap:10px;">
+              <div style="font-weight:600;margin-bottom:6px;color:var(--blue);">Estudiantes</div>
+              <div style="font-size:12px;color:var(--muted);">Se valida nombre, grado, curso y correo antes de guardar.</div>
+              <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;">
+                <div class="stat" style="padding:10px;background:#fff;"><div class="stat-label">Creados</div><div class="stat-num blue" style="font-size:18px;" id="import-students-created">0</div></div>
+                <div class="stat" style="padding:10px;background:#fff;"><div class="stat-label">Actualizados</div><div class="stat-num green" style="font-size:18px;" id="import-students-updated">0</div></div>
+                <div class="stat" style="padding:10px;background:#fff;"><div class="stat-label">Omitidos</div><div class="stat-num amber" style="font-size:18px;" id="import-students-skipped">0</div></div>
+                <div class="stat" style="padding:10px;background:#fff;"><div class="stat-label">Total</div><div class="stat-num teal" style="font-size:18px;" id="import-students-total">0</div></div>
+              </div>
+              <div style="font-size:12px;color:var(--muted);" id="import-students-note">Sin importaciones recientes.</div>
+            </div>
+            <div id="import-summary-teachers" style="border:1px solid var(--border);border-radius:12px;padding:12px;background:#f7f9fc;display:flex;flex-direction:column;gap:10px;">
+              <div style="font-weight:600;margin-bottom:6px;color:var(--green);">Profesores</div>
+              <div style="font-size:12px;color:var(--muted);">Se preservan asignaturas y grados como listas separadas por punto y coma.</div>
+              <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;">
+                <div class="stat" style="padding:10px;background:#fff;"><div class="stat-label">Creados</div><div class="stat-num blue" style="font-size:18px;" id="import-teachers-created">0</div></div>
+                <div class="stat" style="padding:10px;background:#fff;"><div class="stat-label">Actualizados</div><div class="stat-num green" style="font-size:18px;" id="import-teachers-updated">0</div></div>
+                <div class="stat" style="padding:10px;background:#fff;"><div class="stat-label">Omitidos</div><div class="stat-num amber" style="font-size:18px;" id="import-teachers-skipped">0</div></div>
+                <div class="stat" style="padding:10px;background:#fff;"><div class="stat-label">Total</div><div class="stat-num teal" style="font-size:18px;" id="import-teachers-total">0</div></div>
+              </div>
+              <div style="font-size:12px;color:var(--muted);" id="import-teachers-note">Sin importaciones recientes.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- REPORTE -->
+      <div class="page" id="page-reporte">
+        <div class="page-header"><div class="page-title">Reporte semanal</div><div class="page-sub" id="reporte-sub">Últimos 7 días</div></div>
+        <div class="card"><div class="card-title">Asistencia por día</div><div class="week-grid" id="week-grid"></div></div>
+        <div class="card">
+          <div class="card-title">Detalle por estudiante</div>
+          <table><thead><tr><th>Estudiante</th><th>Grado</th><th>Curso</th><th>Presentes</th><th>Ausentes</th><th>Tardanzas</th><th>% Semana</th></tr></thead>
+          <tbody id="tabla-semanal"></tbody></table>
+        </div>
+      </div>
+
+      <!-- ALERTAS -->
+      <div class="page" id="page-alertas">
+        <div class="page-header"><div class="page-title">Alertas de inasistencia</div><div class="page-sub">Estudiantes con baja asistencia</div></div>
+        <div class="filter-bar">
+          <div class="field"><label>Umbral</label><select id="umbral" onchange="renderAlertas()" style="width:160px;"><option value="50">Menos del 50%</option><option value="60">Menos del 60%</option><option value="70" selected>Menos del 70%</option><option value="80">Menos del 80%</option></select></div>
+          <div class="field"><label>Grado</label><select id="filtro-alerta-grado" style="width:130px;" onchange="renderAlertas()"><option value="">Todos</option></select></div>
+          <div class="field"><label>Curso</label><select id="filtro-alerta-curso" style="width:130px;" onchange="renderAlertas()"><option value="">Todos</option></select></div>
+        </div>
+        <div class="card" id="alertas-container"></div>
+      </div>
+
+    </main>
+  </div>
+</div>
+
+<!-- MODAL eliminar profesor -->
+<div class="modal-overlay" id="modal-del-prof">
+  <div class="modal">
+    <div class="modal-title">¿Eliminar profesor?</div>
+    <p style="font-size:13px;color:var(--muted);">Esta acción eliminará la cuenta y todos sus registros de asistencia.</p>
+    <div class="modal-actions">
+      <button class="btn" onclick="closeModal()">Cancelar</button>
+      <button class="btn btn-danger" onclick="confirmarEliminarProf()">Eliminar</button>
+    </div>
+  </div>
+</div>
+
+<script src="frontend/asistencia3.js"></script>
+</body>
+</html>
+

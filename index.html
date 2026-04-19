@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AsistenciaQR - Pruebas</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+  <style>
+    :root { --bg:#0f172a; --card:#111827; --muted:#94a3b8; --line:#243041; --text:#e5e7eb; --accent:#22c55e; --warn:#f59e0b; --danger:#ef4444; }
+    * { box-sizing:border-box; }
+    body { margin:0; font-family:'Manrope',sans-serif; background:radial-gradient(circle at 0% 0%,#111f43 0%,#0b1227 35%,#020617 100%); color:var(--text); }
+    main { max-width:1100px; margin:0 auto; padding:32px 20px 48px; }
+    h1 { margin:0 0 8px; font-size:32px; letter-spacing:-0.02em; }
+    p { color:var(--muted); margin:0 0 24px; }
+    .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(280px,1fr)); gap:16px; }
+    .card { background:rgba(17,24,39,.96); border:1px solid var(--line); border-radius:16px; padding:18px; box-shadow:0 12px 30px rgba(0,0,0,.2); }
+    .card h2 { margin:0 0 12px; font-size:18px; }
+    label { display:block; font-size:12px; color:var(--muted); margin:10px 0 6px; }
+    input, textarea, select { width:100%; padding:11px 12px; border-radius:10px; border:1px solid var(--line); background:#0b1220; color:var(--text); outline:none; }
+    textarea { min-height:88px; resize:vertical; }
+    button { margin-top:12px; border:none; border-radius:10px; padding:11px 14px; background:var(--accent); color:#052e16; font-weight:700; cursor:pointer; }
+    button.secondary { background:#e2e8f0; color:#0f172a; }
+    button.warn { background:var(--warn); color:#422006; }
+    button.danger { background:var(--danger); color:#450a0a; }
+    pre { margin:14px 0 0; padding:14px; background:#050b18; border:1px solid var(--line); border-radius:12px; overflow:auto; white-space:pre-wrap; word-break:break-word; }
+    .row { display:flex; gap:10px; flex-wrap:wrap; }
+    .row > * { flex:1 1 160px; }
+    .list { display:grid; gap:8px; margin-top:12px; }
+    .item { padding:10px 12px; border:1px solid var(--line); border-radius:12px; background:#0b1220; }
+    .item small { display:block; color:var(--muted); margin-top:4px; }
+    .mono { font-family:'Space Mono',monospace; }
+    .status { display:inline-block; padding:4px 8px; border-radius:999px; font-size:12px; margin-left:8px; background:#0b1220; border:1px solid var(--line); color:var(--muted); }
+    .topbar { display:flex; justify-content:space-between; gap:12px; align-items:center; margin-bottom:20px; flex-wrap:wrap; }
+    .topbar input { max-width:360px; }
+    .tip { margin-top:6px; font-size:12px; color:var(--muted); }
+    .mini-actions { display:flex; gap:8px; flex-wrap:wrap; margin-top:8px; }
+    .mini-actions button { margin-top:0; padding:7px 10px; font-size:12px; }
+    .divider { height:1px; border:0; background:var(--line); margin:12px 0; }
+  </style>
+</head>
+<body>
+  <main>
+    <div class="topbar">
+      <div>
+        <h1>AsistenciaQR</h1>
+        <p>Frontend de pruebas para NestJS + TypeORM + MySQL.</p>
+      </div>
+      <div style="min-width:280px; flex:1;">
+        <label>API Base URL</label>
+        <input id="apiBaseUrl" type="text" placeholder="http://localhost:3000" />
+        <div class="tip">Usa <span class="mono">http://localhost:3000</span> si la API corre local.</div>
+      </div>
+    </div>
+
+    <div class="grid">
+      <section class="card">
+        <h2>Estado de API</h2>
+        <p style="margin-bottom:10px;">Comprueba que el backend responde antes de registrar datos.</p>
+        <button class="secondary" id="checkHealthBtn">Probar /health</button>
+        <button class="warn" id="runSmokeBtn">Prueba E2E rápida</button>
+        <div id="healthResult" class="status" style="margin-top:12px;">Sin verificar</div>
+        <div class="tip">La prueba E2E crea usuario/evento/asistencia y valida duplicado (409).</div>
+      </section>
+
+      <section class="card">
+        <h2>Crear usuario</h2>
+        <label>Nombre</label>
+        <input id="userFirstName" type="text" placeholder="Ana" />
+        <label>Apellido</label>
+        <input id="userLastName" type="text" placeholder="Gomez" />
+        <label>Email</label>
+        <input id="userEmail" type="text" placeholder="ana@correo.com" />
+        <label>QR estable opcional</label>
+        <input id="userQrCode" type="text" placeholder="Dejar vacio para generar uno" />
+        <button id="createUserBtn">Crear usuario</button>
+        <div class="mini-actions">
+          <button class="secondary" id="setAsAdminBtn">Usar ultimo usuario como admin</button>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>Crear evento</h2>
+        <label>Título</label>
+        <input id="eventTitle" type="text" placeholder="Matemáticas 101" />
+        <label>Descripción</label>
+        <textarea id="eventDescription" placeholder="Clase de prueba"></textarea>
+        <div class="row">
+          <div>
+            <label>Inicio</label>
+            <input id="eventStartsAt" type="datetime-local" />
+          </div>
+          <div>
+            <label>Fin</label>
+            <input id="eventEndsAt" type="datetime-local" />
+          </div>
+        </div>
+        <label>Public code</label>
+        <input id="eventPublicCode" type="text" placeholder="MATH-001" />
+        <button id="createEventBtn">Crear evento</button>
+        <div class="mini-actions">
+          <button class="secondary" id="useLastEventBtn">Usar ultimo evento en asistencia</button>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>Registrar asistencia</h2>
+        <label>Event ID</label>
+        <input id="attendanceEventId" type="text" placeholder="UUID del evento" />
+        <label>User ID o QR estable</label>
+        <input id="attendanceUserRef" type="text" placeholder="UUID o qrStableCode" />
+        <div class="mini-actions">
+          <button class="secondary" id="useLastUserBtn">Usar ultimo usuario</button>
+          <button class="secondary" id="useLastQrBtn">Usar ultimo QR</button>
+        </div>
+        <div class="row">
+          <div>
+            <label>Origen</label>
+            <select id="attendanceSource">
+              <option value="STUDENT_SCAN">STUDENT_SCAN</option>
+              <option value="ADMIN_SCAN">ADMIN_SCAN</option>
+            </select>
+          </div>
+          <div>
+            <label>Scanned at</label>
+            <input id="attendanceScannedAt" type="datetime-local" />
+          </div>
+        </div>
+        <label>scannedByUserId (solo admin, opcional)</label>
+        <input id="attendanceScannedBy" type="text" placeholder="UUID del admin que escanea" />
+        <div class="row">
+          <div>
+            <label>deviceFingerprint (opcional)</label>
+            <input id="attendanceDevice" type="text" placeholder="chrome-win-abc123" />
+          </div>
+          <div>
+            <label>ipAddress (opcional)</label>
+            <input id="attendanceIp" type="text" placeholder="127.0.0.1" />
+          </div>
+        </div>
+        <div id="attendanceHint" class="tip">Modo estudiante: puedes enviar userId o qrStableCode.</div>
+        <button id="registerAttendanceBtn">Registrar asistencia</button>
+      </section>
+
+      <section class="card">
+        <h2>Consulta rápida</h2>
+        <label>Event ID</label>
+        <input id="queryEventId" type="text" placeholder="UUID del evento" />
+        <div class="row">
+          <button class="secondary" id="refreshUsersBtn">Cargar usuarios</button>
+          <button class="secondary" id="refreshEventsBtn">Cargar eventos</button>
+          <button class="secondary" id="refreshAttendanceBtn">Cargar asistencias</button>
+        </div>
+        <div id="quickInfo" class="list"></div>
+      </section>
+    </div>
+
+    <section class="card" style="margin-top:16px;">
+      <h2>Resultado</h2>
+      <div id="responseStatus" class="status">Listo</div>
+      <pre id="responseOutput">Esperando acción...</pre>
+    </section>
+  </main>
+
+  <script src="./app.js"></script>
+</body>
+</html>
